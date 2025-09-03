@@ -11,5 +11,7 @@ type CategoryRepository interface {
 	Update(ctx context.Context, tx *sql.Tx, category domain.Category) domain.Category
 	Delete(ctx context.Context, tx *sql.Tx, category domain.Category)
 	FindById(ctx context.Context, tx *sql.Tx, categoryId int) (domain.Category, error)
-	FindAll(ctx context.Context, tx *sql.Tx) []domain.Category
+	FindAll(ctx context.Context, tx *sql.Tx, search string, page int, limit int) []domain.Category
+	FindAllNoPagination(ctx context.Context, tx *sql.Tx) []domain.Category
+
 }

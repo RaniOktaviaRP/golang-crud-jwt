@@ -19,76 +19,154 @@ func NewCategoryController(categoryService service.CategoryService) CategoryCont
 	}
 }
 
-func (controller *CategoryControllerImpl) Create(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	categoryCreateRequest := web.CategoryCreateRequest{}
-	helper.ReadFromRequestBody(request, &categoryCreateRequest)
+// Create godoc
+// @Summary Create a new category
+// @Description Create category with given name and description
+// @Tags categories
+// @Accept json
+// @Produce json
+// @Param category body web.CategoryCreateRequest true "Category payload"
+// @Success 200 {object} web.WebResponse{data=web.CategoryResponse}
+// @Security ApiKeyAuth
+// @Router /categories [post]
+func (controller *CategoryControllerImpl) Create(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
+	request := web.CategoryCreateRequest{}
+	helper.ReadFromRequestBody(r, &request)
 
-	categoryResponse := controller.CategoryService.Create(request.Context(), categoryCreateRequest)
+	response := controller.CategoryService.Create(r.Context(), request)
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
-		Data:   categoryResponse,
+		Data:   response,
 	}
 
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBody(w, webResponse)
 }
 
-func (controller *CategoryControllerImpl) Update(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	categoryUpdateRequest := web.CategoryUpdateRequest{}
-	helper.ReadFromRequestBody(request, &categoryUpdateRequest)
+// Update godoc
+// @Summary Update category
+// @Description Update category by ID including description
+// @Tags categories
+// @Accept json
+// @Produce json
+// @Param categoryId path int true "Category ID"
+// @Param category body web.CategoryUpdateRequest true "Category payload"
+// @Success 200 {object} web.WebResponse{data=web.CategoryResponse}
+// @Security ApiKeyAuth
+// @Router /categories/{categoryId} [put]
+func (controller *CategoryControllerImpl) Update(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
+	request := web.CategoryUpdateRequest{}
+	helper.ReadFromRequestBody(r, &request)
 
-	categoryId := params.ByName("categoryId")
-	id, err := strconv.Atoi(categoryId)
+	id, err := strconv.Atoi(ps.ByName("categoryId"))
+	helper.PanicIfError(err)
+	request.Id = id
+
+	response := controller.CategoryService.Update(r.Context(), request)
+	webResponse := web.WebResponse{
+		Code:   200,
+		Status: "OK",
+		Data:   response,
+	}
+
+	helper.WriteToResponseBody(w, webResponse)
+}
+
+// Delete godoc
+// @Summary Delete category
+// @Description Delete category by ID
+// @Tags categories
+// @Produce json
+// @Param categoryId path int true "Category ID"
+// @Success 200 {object} web.WebResponse
+// @Security ApiKeyAuth
+// @Router /categories/{categoryId} [delete]
+func (controller *CategoryControllerImpl) Delete(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
+	id, err := strconv.Atoi(ps.ByName("categoryId"))
 	helper.PanicIfError(err)
 
-	categoryUpdateRequest.Id = id
-
-	categoryResponse := controller.CategoryService.Update(request.Context(), categoryUpdateRequest)
+	controller.CategoryService.Delete(r.Context(), id)
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
-		Data:   categoryResponse,
 	}
 
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBody(w, webResponse)
 }
 
-func (controller *CategoryControllerImpl) Delete(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	categoryId := params.ByName("categoryId")
-	id, err := strconv.Atoi(categoryId)
+// FindById godoc
+// @Summary Get category by ID
+// @Description Get single category including description
+// @Tags categories
+// @Produce json
+// @Param categoryId path int true "Category ID"
+// @Success 200 {object} web.WebResponse{data=web.CategoryResponse}
+// @Security ApiKeyAuth
+// @Router /categories/{categoryId} [get]
+func (controller *CategoryControllerImpl) FindById(w http.ResponseWriter, r *http.Request, ps httprouter.Params) {
+	id, err := strconv.Atoi(ps.ByName("categoryId"))
 	helper.PanicIfError(err)
 
-	controller.CategoryService.Delete(request.Context(), id)
+	response := controller.CategoryService.FindById(r.Context(), id)
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
+		Data:   response,
 	}
 
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBody(w, webResponse)
 }
 
-func (controller *CategoryControllerImpl) FindById(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	categoryId := params.ByName("categoryId")
-	id, err := strconv.Atoi(categoryId)
-	helper.PanicIfError(err)
+// FindAll godoc
+// @Summary Get all categories with search and pagination
+// @Description Get all categories with optional search, page, and limit
+// @Tags categories
+// @Produce json
+// @Param search query string false "Search keyword"
+// @Param page query integer false "Page number"
+// @Param limit query integer false "Limit per page"
+// @Success 200 {object} web.WebResponse{data=[]web.CategoryResponse}
+// @Security ApiKeyAuth
+// @Router /categories [get]
+func (controller *CategoryControllerImpl) FindAll(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
+	queryParams := r.URL.Query()
+	search := queryParams.Get("search")
 
-	categoryResponse := controller.CategoryService.FindById(request.Context(), id)
+	page, err := strconv.Atoi(queryParams.Get("page"))
+	if err != nil || page <= 0 {
+		page = 1
+	}
+
+	limit, err := strconv.Atoi(queryParams.Get("limit"))
+	if err != nil || limit <= 0 {
+		limit = 10
+	}
+
+	response := controller.CategoryService.FindAll(r.Context(), search, page, limit)
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
-		Data:   categoryResponse,
+		Data:   response,
 	}
 
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBody(w, webResponse)
 }
 
-func (controller *CategoryControllerImpl) FindAll(writer http.ResponseWriter, request *http.Request, params httprouter.Params) {
-	categoryResponses := controller.CategoryService.FindAll(request.Context())
+// FindAllNoPagination godoc
+// @Summary Get all categories without pagination
+// @Description Get all categories without search, page, or limit
+// @Tags categories
+// @Produce json
+// @Success 200 {object} web.WebResponse{data=[]web.CategoryResponse}
+// @Security ApiKeyAuth
+// @Router /categories/all [get]
+func (controller *CategoryControllerImpl) FindAllNoPagination(w http.ResponseWriter, r *http.Request, _ httprouter.Params) {
+	response := controller.CategoryService.FindAllNoPagination(r.Context())
 	webResponse := web.WebResponse{
 		Code:   200,
 		Status: "OK",
-		Data:   categoryResponses,
+		Data:   response,
 	}
 
-	helper.WriteToResponseBody(writer, webResponse)
+	helper.WriteToResponseBody(w, webResponse)
 }

@@ -2,13 +2,23 @@ package app
 
 import (
 	"database/sql"
-	"programmerzamannow/belajar-golang-restful-api/helper"
+	"fmt"
 	"time"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+	"programmerzamannow/belajar-golang-restful-api/helper"
 )
 
 func NewDB() *sql.DB {
-	db, err := sql.Open("mysql", "root@tcp(localhost:3306)/belajar_golang_restful_api")
-	helper.PanicIfError(err)
+	db, err := sql.Open("pgx", "postgres://postgres:rani2510@localhost:5432/SOP?sslmode=disable")
+	helper.PanicIfError(err) 
+
+	// cek koneksi
+	err = db.Ping()
+	if err != nil {
+		panic(fmt.Sprintf("❌ Gagal koneksi ke database: %v", err))
+	}
+	fmt.Println("✅ Database berhasil terkoneksi!")
 
 	db.SetMaxIdleConns(5)
 	db.SetMaxOpenConns(20)
